@@ -46,6 +46,7 @@ def test_rubber_two_nil():
     assert s["rubbers"][0]["total"] == [920, 0]
     assert s["rubbers"][0]["above"][-1] == {"deal": None, "side": 0, "pts": 700, "label": "rober"}
     assert s["vul"] == [False, False]
+    assert [d["closed"] for d in s["deals"]] == ["partia", "rober"]
 
 
 def test_rubber_two_one_and_next_rubber():
@@ -62,7 +63,7 @@ def test_vulnerability_and_partscore_reset():
     assert s["part"] == [0, 0]
     assert s["closing"][0] == closing(0)
     s = score([deal("N", 2, "H", 8), deal("E", 3, "NT", 9), deal("E", 4, "S", 9)])
-    assert s["deals"][-1] == [100, 0]
+    assert s["deals"][-1] == {"pts": [100, 0], "closed": None}
 
 
 def test_partscores_add_up_to_game():

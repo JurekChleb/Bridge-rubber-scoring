@@ -47,7 +47,7 @@ def score(deals, finished=False):
         pts = [0, 0]
         pts[side] = below + bonus
         pts[1 - side] = penalty
-        summary.append(pts)
+        closed = None
         if penalty:
             above(1 - side, penalty, no)
         if bonus:
@@ -62,8 +62,11 @@ def score(deals, finished=False):
                 if games[side] == 2:
                     above(side, 500 if games[1 - side] else 700, None, "rober")
                     r["done"] = True
+                    closed = "rober"
                 else:
                     r["games"].append([])
+                    closed = "partia"
+        summary.append({"pts": pts, "closed": closed})
 
     if r is None or r["done"]:
         games, part = [0, 0], [0, 0]
