@@ -22,7 +22,7 @@
   header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--edge); }
   header h1 { font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   header h1 small { color: var(--dim); font-weight: 400; }
-  header .total { font-weight: 700; color: var(--gold); white-space: nowrap; }
+  header .total { font-weight: 700; color: var(--gold); white-space: nowrap; border-color: var(--gold); }
   main { min-height: 0; overflow: auto; padding: 8px 10px; }
 
   .list { display: grid; gap: 8px; max-width: 760px; margin: auto; }
@@ -80,6 +80,12 @@
   .suits button { font-size: 20px; }
 
   dialog { margin: auto; background: var(--card); color: var(--text); border: 1px solid var(--edge); border-radius: 12px; padding: 18px; max-width: 460px; }
+  #summary { min-width: min(90vw, 480px); }
+  #summary table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  #summary th, #summary td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--edge); }
+  #summary th:first-child, #summary td:first-child { text-align: left; }
+  #summary td b { color: var(--gold); font-size: 18px; }
+  #summary tfoot td { border-top: 2px solid var(--gold); border-bottom: 0; font-weight: 700; font-size: 18px; }
   dialog::backdrop { background: #000a; }
   dialog h2 { font-size: 18px; margin-bottom: 10px; }
   dialog .opt { display: grid; gap: 8px; }
@@ -119,6 +125,11 @@
     <button data-act="close">Anuluj</button>
   </div>
 </dialog>
+<dialog id="summary">
+  <h2>Tabela zbiorcza</h2>
+  <div></div>
+  <button data-act="closeSummary">Zamknij</button>
+</dialog>
 <script>
 const $ = s => document.querySelector(s)
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
@@ -138,7 +149,7 @@ function announce(no) {
   let text = `<b>Partia!</b>${who} – od teraz po partii`
   if (closed == 'rober') {
     const r = m.score.rubbers.find(r => r.done && r.games.at(-1).some(e => e.deal == no))
-    text = `<b>Rober!</b>${who} · premia ${r.above.at(-1).pts}<br>Wynik robra: N–S ${r.total[0]} : ${r.total[1]} E–W`
+    text = `<b>Rober!</b>${who} · premia ${r.above.at(-1).pts}<br>Wynik robra: N–S ${r.points[0]} : ${r.points[1]} E–W<br><small>zapis ${r.total[0]} : ${r.total[1]}</small>`
   }
   $('#notice').innerHTML = text + '<small>dotknij, aby zamknąć</small>'
   $('#notice').hidden = false
@@ -195,7 +206,7 @@ function renderList(list) {
     <button data-go="#m/${x.id}">
       <span class="grow"><b>${esc(x.name)}</b> <small>${x.date}</small><br>
         <small>${pairName(x.players, 0)} / ${pairName(x.players, 1)}</small></span>
-      <b>${x.score.total.join(' : ')}</b>
+      <b>${x.score.points.join(' : ')}</b>
       <small>${x.finished ? 'zakończone' : 'w toku'}</small>
     </button>`).join('') || '<p>Brak spotkań.</p>'}</div>`
 }
@@ -217,7 +228,7 @@ function renderNew() {
 function renderTable() {
   $('header').innerHTML = `<button data-go="#">←</button>
     <h1>${esc(m.name)} <small>${m.date}${m.finished ? ' · zakończone' : ''}</small></h1>
-    <span class="total">N–S ${m.score.total[0]} : ${m.score.total[1]} E–W</span>
+    <button class="total" data-act="summary">N–S ${m.score.points[0]} : ${m.score.points[1]} E–W</button>
     ${m.finished ? '' : '<button data-act="finish">Zakończ</button>'}`
   $('main').id = 'table'
   $('main').className = m.finished ? 'finished' : ''
@@ -237,12 +248,12 @@ const columns = entries => [0, 1].map(i => `<div>${entries.filter(e => e.side ==
 function renderBoard() {
   const s = m.score
   const rubbers = [...s.rubbers]
-  if (!m.finished && (!rubbers.length || rubbers.at(-1).done)) rubbers.push({games: [[]], above: [], total: [0, 0]})
+  if (!m.finished && (!rubbers.length || rubbers.at(-1).done)) rubbers.push({games: [[]], above: [], total: [0, 0], points: [0, 0]})
   $('.board').innerHTML = `
     <div class="status">${[0, 1].map(i => `
       <div class="pair"><i class="sq ${s.vul[i] ? 'vul' : ''}"></i>
         <b>${pairName(m.players, i)}</b>
-        <span>${m.finished ? 'razem ' + s.total[i] : `<span class="wide">${s.vul[i] ? 'po partii' : 'przed partią'} · pod kreską ${s.part[i]} · </span>do partii
+        <span>${m.finished ? `razem ${s.points[i]} pkt (zapis ${s.total[i]})` : `<span class="wide">${s.vul[i] ? 'po partii' : 'przed partią'} · pod kreską ${s.part[i]} · </span>do partii
           <span class="close">${Object.entries(s.closing[i]).map(([k, l]) => l + suit(k)).join(' ')}</span>`}</span>
       </div>`).join('')}</div>
     <div class="sheet">${rubbers.map((r, n) => `
@@ -253,9 +264,15 @@ function renderBoard() {
         <div class="rule"></div>
         ${r.games.map(g => `<div class="half game">${columns(g)}</div>`).join('')}
         <div class="half sum"><div>${r.total[0]}</div><div>${r.total[1]}</div></div>
-        ${r.done ? `<div class="done">Rober zamknięty · ${r.total[0] == r.total[1] ? 'remis' : `+${Math.abs(r.total[0] - r.total[1])} ${SIDE_NAME[+(r.total[1] > r.total[0])]}`}</div>` : ''}
+        <div class="done">${r.done ? 'Rober zamknięty' : 'W toku'} · ${r.points[0]} : ${r.points[1]}</div>
       </section>`).join('')}</div>`
   $('.sheet').scrollLeft = 1e6
+  $('#summary div').innerHTML = `<table>
+    <thead><tr><th>Rober</th>${[0, 1].map(i => `<th>${pairName(m.players, i)}<br><small>${SIDE_NAME[i]}</small></th>`).join('')}</tr></thead>
+    <tbody>${s.rubbers.map((r, n) => `<tr><td>${n + 1}${r.done ? '' : m.finished ? ' <small>niedokończony</small>' : ' <small>w toku</small>'}</td>
+      ${[0, 1].map(i => `<td><b>${r.points[i]}</b> <small>${r.total[i]}</small></td>`).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>Razem</td>${[0, 1].map(i => `<td>${s.points[i]} <small>${s.total[i]}</small></td>`).join('')}</tr></tfoot>
+  </table>`
   $('.history').innerHTML = `<h3>Rozdania</h3>` + m.deals.map((d, i) => `
     <button data-deal="${i + 1}" class="${editing == i + 1 ? 'on' : ''}">
       <span>${i + 1}. ${d.declarer} ${d.level}${suit(d.suit)}${'×'.repeat(d.doubled)} ${diffText(d.tricks - d.level - 6)}</span>
@@ -320,6 +337,8 @@ const actions = {
   },
   finish: () => $('dialog').showModal(),
   close: () => $('dialog').close(),
+  summary: () => $('#summary').showModal(),
+  closeSummary: () => $('#summary').close(),
   later() {
     $('dialog').close()
     location.hash = '#'

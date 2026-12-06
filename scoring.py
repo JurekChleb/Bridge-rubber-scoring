@@ -76,6 +76,9 @@ def score(deals, finished=False):
         if sorted(part)[0] == 0 and sorted(part)[1] > 0:
             above(part.index(max(part)), 100, None, "zapis częściowy")
 
+    for x in rubbers:
+        x["points"] = [(t + 50) // 100 for t in x["total"]]
+
     return {
         "rubbers": rubbers,
         "deals": summary,
@@ -83,4 +86,5 @@ def score(deals, finished=False):
         "part": part,
         "closing": [closing(p) for p in part],
         "total": [sum(x["total"][s] for x in rubbers) for s in (0, 1)],
+        "points": [sum(x["points"][s] for x in rubbers) for s in (0, 1)],
     }

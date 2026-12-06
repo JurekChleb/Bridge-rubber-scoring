@@ -12,6 +12,9 @@ Zasady: międzynarodowy zapis robrowy, bez honorów. Rober 700 (2:0) lub 500 (2:
 „Zakończ całkowicie” przy niedokończonym robrze dolicza 300 za partię i 100 za zapis częściowy
 (gdy ma je tylko jedna strona) i blokuje dalsze zmiany.
 
+Punkty robrowe: zapis każdej pary w robrze zaokrąglony do setek (50 w górę), np. 1230 : 890 → 12 : 9.
+Tabela zbiorcza (przycisk z wynikiem w nagłówku) pokazuje punkty każdego robra i sumę spotkania.
+
 Podgląd jest otwarty, zapisywanie wymaga PIN-u (`BRIDGE_PIN`).
 
 ## Uruchomienie na Raspberry Pi

@@ -85,6 +85,15 @@ def test_finished_after_complete_rubber_adds_nothing():
     assert score(deals, finished=True)["total"] == [920, 0]
 
 
+def test_points_round_to_hundreds_per_rubber():
+    s = score([deal("N", 3, "NT", 9), deal("E", 4, "S", 11), deal("W", 5, "C", 11), deal("N", 2, "S", 9)])
+    assert s["rubbers"][0]["total"] == [100, 750]
+    assert s["rubbers"][0]["points"] == [1, 8]
+    assert s["rubbers"][1]["total"] == [90, 0]
+    assert s["rubbers"][1]["points"] == [1, 0]
+    assert s["points"] == [2, 8]
+
+
 def test_empty():
     s = score([])
     assert s["rubbers"] == [] and s["total"] == [0, 0] and s["vul"] == [False, False]
