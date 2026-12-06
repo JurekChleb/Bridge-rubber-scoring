@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Zapis robrowy</title>
+<style>
+  :root { --bg: #12211b; --card: #1c3229; --edge: #2c4a3d; --text: #eef3ee; --dim: #9db3a6;
+          --gold: #e0b34a; --paper: #f6f1e3; --ink: #1d2a3a; --green: #2fb457; --red: #e0443a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { display: grid; grid-template-rows: auto 1fr; height: 100dvh; background: var(--bg); color: var(--text);
+         font: 15px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button, input { font: inherit; color: inherit; }
+  button { background: var(--card); border: 1px solid var(--edge); border-radius: 8px; min-height: 38px;
+           padding: 0 10px; cursor: pointer; touch-action: manipulation; }
+  button.on, button.primary { background: var(--gold); border-color: var(--gold); color: #1b1404; font-weight: 600; }
+  button:disabled { opacity: .4; }
+  .red { color: var(--red); }
+  header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--edge); }
+  header h1 { font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header h1 small { color: var(--dim); font-weight: 400; }
+  header .total { font-weight: 700; color: var(--gold); white-space: nowrap; }
+  main { min-height: 0; overflow: auto; padding: 8px 10px; }
+
+  .list { display: grid; gap: 8px; max-width: 760px; margin: auto; }
+  .list button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px 14px; }
+  .list .grow { flex: 1; }
+  .list small, label { color: var(--dim); }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 560px; margin: auto; }
+  form .wide { grid-column: 1 / -1; }
+  label { display: grid; gap: 3px; font-size: 13px; }
+  input { background: var(--card); border: 1px solid var(--edge); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+
+  #table { display: grid; grid-template-columns: 1fr 170px 330px; gap: 10px; overflow: hidden; }
+  #table.finished { grid-template-columns: 1fr 170px; }
+  #table > * { min-height: 0; min-width: 0; }
+  .board { display: grid; grid-template-rows: auto 1fr; gap: 8px; }
+  .status { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pair { min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; background: var(--card);
+          border: 1px solid var(--edge); border-radius: 8px; padding: 5px 8px; font-size: 13px; }
+  .pair b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pair span { grid-column: 2; color: var(--dim); }
+  .sq { display: inline-block; width: 20px; height: 20px; border-radius: 4px; background: var(--green); flex: none; }
+  .sq.vul { background: var(--red); }
+  .pair .sq { grid-row: span 2; width: 28px; height: 28px; }
+  .close { color: var(--text); font-weight: 600; }
+
+  .sheet { display: flex; gap: 8px; overflow: auto; background: var(--paper); color: var(--ink); border-radius: 8px; padding: 6px; }
+  .rubber { flex: 1 0 190px; display: flex; flex-direction: column; min-height: min-content; }
+  .rubber h3 { font-size: 12px; text-align: center; text-transform: uppercase; letter-spacing: .08em; opacity: .6; }
+  .half { display: grid; grid-template-columns: 1fr 1fr; }
+  .half > * { display: flex; flex-direction: column; align-items: center; padding: 2px; }
+  .half > * + * { border-left: 2px solid var(--ink); }
+  .half.above { flex: 1 0 auto; min-height: 40px; }
+  .half.above > * { flex-direction: column-reverse; }
+  .half.game { min-height: 28px; }
+  .half.heads, .half.sum { font-weight: 700; }
+  .half.sum { border-top: 2px solid var(--ink); }
+  .rule { border-top: 4px solid var(--ink); }
+  .half.game + .half.game { border-top: 2px solid var(--ink); }
+  .e { background: none; border: 0; min-height: 26px; padding: 0 6px; color: var(--ink); font-size: 17px; font-weight: 600; }
+  .e sup { font-size: 10px; font-weight: 400; opacity: .55; margin-right: 3px; }
+  .e small { font-size: 10px; font-weight: 400; opacity: .7; }
+
+  .history { display: flex; flex-direction: column; gap: 4px; overflow: auto; }
+  .history h3, .panel h3 { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .history button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px; padding: 0 8px; font-size: 13px; flex: none; }
+  .history button.on { background: var(--card); color: var(--text); border-color: var(--gold); }
+  .history small { color: var(--dim); }
+
+  .panel { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+  .g { display: flex; gap: 4px; }
+  .g > * { flex: 1; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g .sq { flex: none; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; }
+  .g output { display: grid; place-items: center; flex: 1.4; font-weight: 700; font-size: 17px; }
+  .g .gap { flex: .2; }
+  .suits button { font-size: 20px; }
+
+  dialog { margin: auto; background: var(--card); color: var(--text); border: 1px solid var(--edge); border-radius: 12px; padding: 18px; max-width: 460px; }
+  dialog::backdrop { background: #000a; }
+  dialog h2 { font-size: 18px; margin-bottom: 10px; }
+  dialog .opt { display: grid; gap: 8px; }
+  dialog .opt button { display: grid; text-align: left; padding: 8px 12px; }
+  dialog small { color: var(--dim); font-weight: 400; }
+  button.primary small { color: #1b1404; }
+
+  @media (max-width: 900px) and (orientation: landscape) {
+    #table { grid-template-columns: 1fr 140px 300px; }
+    .pair .wide { display: none; }
+    .panel [data-k=declarer] { font-size: 12px; }
+  }
+  @media (orientation: portrait) {
+    #table, #table.finished { grid-template-columns: 1fr; grid-auto-rows: max-content; overflow: auto; }
+    .sheet { min-height: 300px; }
+    .history { max-height: 160px; }
+  }
+</style>
+</head>
+<body>
+<header></header>
+<main></main>
+<dialog>
+  <h2>Kończymy grę?</h2>
+  <div class="opt">
+    <button data-act="later"><b>Zapisz na później</b><small>Zapis zostaje otwarty, można wrócić i grać dalej.</small></button>
+    <button data-act="end" class="primary"><b>Zakończ całkowicie</b><small>Dolicza premie za niedokończonego robra i zamyka zapis. Tego nie da się cofnąć.</small></button>
+    <button data-act="close">Anuluj</button>
+  </div>
+</dialog>
+<script>
+const $ = s => document.querySelector(s)
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const SUIT = {C: '♣\uFE0E', D: '♦\uFE0E', H: '♥\uFE0E', S: '♠\uFE0E', NT: 'BA'}
+const SIDES = [['N', 'S'], ['E', 'W']]
+const suit = s => `<span class="${s == 'D' || s == 'H' ? 'red' : ''}">${SUIT[s]}</span>`
+const diffText = d => d ? (d > 0 ? '+' : '−') + Math.abs(d) : '='
+const blank = () => ({declarer: null, level: null, suit: null, doubled: 0, diff: 0})
+let m, form, editing, timer
+
+async function api(method, path, body) {
+  if (method != 'GET' && !localStorage.pin) localStorage.pin = prompt('PIN do zapisywania') || ''
+  const r = await fetch('/api/' + path, {
+    method,
+    headers: {'Content-Type': 'application/json', 'X-PIN': encodeURIComponent(localStorage.pin || '')},
+    body: body && JSON.stringify(body),
+  })
+  if (r.status == 401) localStorage.removeItem('pin')
+  if (!r.ok) {
+    const detail = (await r.json().catch(() => ({}))).detail
+    alert(typeof detail == 'string' ? detail : 'Nie udało się zapisać – sprawdź dane')
+    throw new Error(r.status)
+  }
+  return r.json()
+}
+
+async function route() {
+  clearInterval(timer)
+  const id = location.hash.match(/^#m\/(\d+)$/)?.[1]
+  if (id) {
+    m = await api('GET', 'meetings/' + id)
+    form = blank()
+    editing = null
+    renderTable()
+    timer = setInterval(refresh, 5000)
+  } else if (location.hash == '#new') renderNew()
+  else renderList(await api('GET', 'meetings'))
+}
+
+function refresh() {
+  fetch('/api/meetings/' + m.id).then(r => r.ok && r.json()).then(d => {
+    if (!d || location.hash != '#m/' + d.id) return
+    const changed = d.deals.length != m.deals.length || d.finished != m.finished
+    m = d
+    changed ? renderTable() : renderBoard()
+  }).catch(() => {})
+}
+
+const pairName = (p, i) => SIDES[i].map(s => esc(p[s])).join(' – ')
+
+function renderList(list) {
+  $('header').innerHTML = `<h1>Zapis robrowy</h1><button class="primary" data-go="#new">Nowe spotkanie</button>`
+  $('main').id = ''
+  $('main').innerHTML = `<div class="list">${list.map(x => `
+    <button data-go="#m/${x.id}">
+      <span class="grow"><b>${esc(x.name)}</b> <small>${x.date}</small><br>
+        <small>${pairName(x.players, 0)} / ${pairName(x.players, 1)}</small></span>
+      <b>${x.score.total.join(' : ')}</b>
+      <small>${x.finished ? 'zakończone' : 'w toku'}</small>
+    </button>`).join('') || '<p>Brak spotkań.</p>'}</div>`
+}
+
+function renderNew() {
+  $('header').innerHTML = `<button data-go="#">←</button><h1>Nowe spotkanie</h1>`
+  $('main').id = ''
+  $('main').innerHTML = `<form>
+    <label class="wide">Nazwa spotkania<input name="name" required maxlength="80"></label>
+    <label class="wide">Data<input name="date" type="date" required value="${new Date().toLocaleDateString('sv')}"></label>
+    <label>N<input name="N" required maxlength="40"></label>
+    <label>E<input name="E" required maxlength="40"></label>
+    <label>S (partner N)<input name="S" required maxlength="40"></label>
+    <label>W (partner E)<input name="W" required maxlength="40"></label>
+    <button class="primary wide">Zacznij</button>
+  </form>`
+}
+
+function renderTable() {
+  $('header').innerHTML = `<button data-go="#">←</button>
+    <h1>${esc(m.name)} <small>${m.date}${m.finished ? ' · zakończone' : ''}</small></h1>
+    <span class="total">N–S ${m.score.total[0]} : ${m.score.total[1]} E–W</span>
+    ${m.finished ? '' : '<button data-act="finish">Zakończ</button>'}`
+  $('main').id = 'table'
+  $('main').className = m.finished ? 'finished' : ''
+  $('main').innerHTML = `<div class="board"></div><div class="history"></div>${m.finished ? '' : '<div class="panel"></div>'}`
+  renderBoard()
+  renderPanel()
+}
+
+function entry(e) {
+  return e.deal
+    ? `<button class="e" data-deal="${e.deal}"><sup>${e.deal}</sup>${e.pts}</button>`
+    : `<span class="e">${e.pts} <small>${e.label}</small></span>`
+}
+
+const columns = entries => [0, 1].map(i => `<div>${entries.filter(e => e.side == i).map(entry).join('')}</div>`).join('')
+
+function renderBoard() {
+  const s = m.score
+  const rubbers = [...s.rubbers]
+  if (!m.finished && (!rubbers.length || rubbers.at(-1).done)) rubbers.push({games: [[]], above: [], total: [0, 0]})
+  $('.board').innerHTML = `
+    <div class="status">${[0, 1].map(i => `
+      <div class="pair"><i class="sq ${s.vul[i] ? 'vul' : ''}"></i>
+        <b>${pairName(m.players, i)}</b>
+        <span>${m.finished ? 'razem ' + s.total[i] : `<span class="wide">${s.vul[i] ? 'po partii' : 'przed partią'} · pod kreską ${s.part[i]} · </span>do partii
+          <span class="close">${Object.entries(s.closing[i]).map(([k, l]) => l + suit(k)).join(' ')}</span>`}</span>
+      </div>`).join('')}</div>
+    <div class="sheet">${rubbers.map((r, n) => `
+      <section class="rubber">
+        <h3>Rober ${n + 1}</h3>
+        <div class="half heads"><div>N–S</div><div>E–W</div></div>
+        <div class="half above">${columns(r.above)}</div>
+        <div class="rule"></div>
+        ${r.games.map(g => `<div class="half game">${columns(g)}</div>`).join('')}
+        <div class="half sum"><div>${r.total[0]}</div><div>${r.total[1]}</div></div>
+      </section>`).join('')}</div>`
+  $('.sheet').scrollLeft = 1e6
+  $('.history').innerHTML = `<h3>Rozdania</h3>` + m.deals.map((d, i) => `
+    <button data-deal="${i + 1}" class="${editing == i + 1 ? 'on' : ''}">
+      <span>${i + 1}. ${d.declarer} ${d.level}${suit(d.suit)}${'×'.repeat(d.doubled)} ${diffText(d.tricks - d.level - 6)}</span>
+      <small>${s.deals[i].join(' : ')}</small>
+    </button>`).reverse().join('')
+}
+
+function group(key, options, cls = '') {
+  return `<div class="g ${cls}">${options.map(([v, label]) =>
+    `<button data-k="${key}" data-v="${v}" class="${form[key] === v ? 'on' : ''}">${label}</button>`).join('')}</div>`
+}
+
+function renderPanel() {
+  if (m.finished) return
+  const ready = form.declarer && form.level && form.suit
+  const last = editing == m.deals.length
+  $('.panel').innerHTML = `
+    <h3>${editing ? 'Poprawka rozdania ' + editing : 'Rozdanie ' + (m.deals.length + 1)}</h3>
+    ${group('declarer', ['N', 'E', 'S', 'W'].map(p =>
+      [p, `<i class="sq ${m.score.vul['NSEW'.indexOf(p) >> 1] ? 'vul' : ''}"></i>${p} ${esc(m.players[p])}`]))}
+    ${group('level', [1, 2, 3, 4, 5, 6, 7].map(l => [l, l]))}
+    ${group('suit', Object.keys(SUIT).map(k => [k, suit(k)]), 'suits')}
+    <div class="g">
+      ${[[0, '—'], [1, '×'], [2, '××']].map(([v, l]) =>
+        `<button data-k="doubled" data-v="${v}" class="${form.doubled === v ? 'on' : ''}">${l}</button>`).join('')}
+      <i class="gap"></i>
+      <button data-step="-1">−</button>
+      <output>${diffText(form.diff)}</output>
+      <button data-step="1">+</button>
+    </div>
+    <div class="g">
+      ${editing ? `<button data-act="cancel">Anuluj</button>${last ? '<button data-act="del">Usuń</button>' : ''}` : ''}
+      <button class="primary" data-act="save" ${ready ? '' : 'disabled'}>${editing ? 'Popraw' : 'Zapisz'}</button>
+    </div>`
+}
+
+function clampDiff() {
+  const level = form.level || 1
+  form.diff = Math.max(-level - 6, Math.min(7 - level, form.diff))
+}
+
+const actions = {
+  async save() {
+    const deal = {declarer: form.declarer, level: form.level, suit: form.suit, doubled: form.doubled, tricks: form.level + 6 + form.diff}
+    m = editing
+      ? await api('PUT', `meetings/${m.id}/deals/${editing}`, deal)
+      : await api('POST', `meetings/${m.id}/deals`, deal)
+    actions.cancel()
+  },
+  async del() {
+    if (!confirm('Usunąć ostatnie rozdanie?')) return
+    m = await api('DELETE', `meetings/${m.id}/deals/last`)
+    actions.cancel()
+  },
+  cancel() {
+    form = blank()
+    editing = null
+    renderTable()
+  },
+  finish: () => $('dialog').showModal(),
+  close: () => $('dialog').close(),
+  later() {
+    $('dialog').close()
+    location.hash = '#'
+  },
+  async end() {
+    $('dialog').close()
+    m = await api('POST', `meetings/${m.id}/finish`)
+    renderTable()
+  },
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button')
+  if (!b) return
+  const d = b.dataset
+  if (d.go) location.hash = d.go
+  else if (d.act) actions[d.act]()
+  else if (d.k) {
+    form[d.k] = isNaN(d.v) ? d.v : +d.v
+    clampDiff()
+    renderPanel()
+  } else if (d.step) {
+    form.diff += +d.step
+    clampDiff()
+    renderPanel()
+  } else if (d.deal && !m.finished) {
+    editing = +d.deal
+    const deal = m.deals[editing - 1]
+    form = {...deal, diff: deal.tricks - deal.level - 6}
+    renderBoard()
+    renderPanel()
+  }
+})
+
+document.addEventListener('submit', async e => {
+  e.preventDefault()
+  const f = Object.fromEntries(new FormData(e.target))
+  const created = await api('POST', 'meetings', {name: f.name, date: f.date, players: {N: f.N, E: f.E, S: f.S, W: f.W}})
+  location.hash = '#m/' + created.id
+})
+
+addEventListener('hashchange', route)
+route()
+</script>
+</body>
+</html>
