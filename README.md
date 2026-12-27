@@ -1,5 +1,10 @@
 # Zapis robrowy
 
+> **Archiwum.** Od 8.12.2026 zapis robrowy jest częścią kursu w repozytorium
+> [`JurekChleb/brydz`](https://github.com/JurekChleb/brydz) (`api/rubber.py`, `www/zapis.html`,
+> logowanie przez Cloudflare Access zamiast PIN-u) i tam jest rozwijany. To repozytorium
+> zostaje jako wersja samodzielna; na Raspberry Pi nie jest wdrożone (stan 27.12.2026).
+
 Punktacja brydża robrowego dla jednego stołu: spotkanie (nazwa, data, gracze), rozdania
 (rozgrywający, kontrakt, wynik), automatyczny zapis nad i pod kreską, znaczniki przed partią
 (zielony) / po partii (czerwony) i kontrakty brakujące do partii.
@@ -27,11 +32,15 @@ docker compose up -d --build
 
 Aplikacja słucha na `127.0.0.1:8321`.
 
-## Domena brydz-chlebowski.uk (Cloudflare Tunnel)
+## Domena (Cloudflare Tunnel)
 
-W Cloudflare Zero Trust → Networks → Tunnels dodaj do tunelu na RPi „Public hostname”:
-`brydz-chlebowski.uk` → `http://localhost:8321`. Jeśli `cloudflared` działa w Dockerze, a nie
-na hoście, zamiast `localhost` potrzebna jest wspólna sieć Dockera i adres `http://bridge:8000`.
+`brydz-chlebowski.uk` należy do kursu z repozytorium `brydz`; zapis robrowy jest tam stroną
+`zapis.html`. Wersja samodzielna nie jest pod tą domeną dostępna.
+
+Żeby wystawić wersję samodzielną, w Cloudflare Zero Trust → Networks → Tunnels dodaj do tunelu
+na RPi „Public hostname” z inną nazwą hosta → `http://localhost:8321`. Jeśli `cloudflared`
+działa w Dockerze, a nie na hoście, zamiast `localhost` potrzebna jest wspólna sieć Dockera
+i adres `http://bridge:8000`.
 
 ## Testy i praca lokalna
 

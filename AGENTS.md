@@ -7,8 +7,13 @@ this file — do not put project knowledge there, and do not create model-specif
 ## Project overview
 
 Zapis robrowy — rubber-bridge scoring for one table: a meeting (name, date, players), its
-deals, and the score above and below the line. FastAPI + SQLite in one Docker container on
-the Raspberry Pi, with a single-file frontend and no build step.
+deals, and the score above and below the line. FastAPI + SQLite in one Docker container,
+with a single-file frontend and no build step.
+
+Archive: since 8.12.2026 the feature lives in `JurekChleb/brydz` (`api/rubber.py`,
+`www/zapis.html`), and changes to it belong there. This standalone version is not deployed
+on the Raspberry Pi (checked 27.12.2026), so *Deployment* and the tunnel rule describe how
+to run it, not a running system.
 
 This repository is public.
 
